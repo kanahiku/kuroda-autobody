@@ -55,7 +55,7 @@ alwaysApply: true
 ## Backups (18-21)
 18. Tag releases: release/YYYY-MM-DD or v1.x.x
 19. Rollback: Vercel Instant or redeploy tag
-20. Sanity export: weekly, before schema changes, on release
+20. Sanity export: weekly via GitHub Actions, before schema changes, on release. Locked to project 0ypqz1fe and S3 folder kuroda-autobody/
 21. Single S3 bucket: 4 weekly + 6 monthly retention
 
 ## SEO (22-35)

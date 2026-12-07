@@ -203,6 +203,11 @@ Copy `.env.example` → `.env`. Set the same keys on Vercel (Production + Previe
 | `SANITY_PROJECT_ID`         | Yes      | Sanity → Settings → API                                                                                                                       |
 | `SANITY_DATASET`            | Yes      | Usually `production`                                                                                                                          |
 | `SANITY_API_TOKEN`          | Yes      | Viewer (read-only) token                                                                                                                      |
+| `AWS_ACCESS_KEY_ID`         | Backup   | IAM key allowed to write `kuroda-autobody/*` in the shared bucket (GitHub secret; local only for manual `--s3` exports)                       |
+| `AWS_SECRET_ACCESS_KEY`     | Backup   | Secret for the key above                                                                                                                      |
+| `S3_BUCKET`                 | Backup   | The ONE shared backup bucket                                                                                                                  |
+| `S3_REGION`                 | Backup   | Default `us-east-1`                                                                                                                           |
+| `S3_SITE`                   | Backup   | Optional. Must be `kuroda-autobody` if set                                                                                                    |
 | `SANITY_REVALIDATE_SECRET`  | Yes      | `openssl rand -hex 32` — also paste on the Sanity webhook                                                                                     |
 | `ISR_BYPASS_TOKEN`          | Yes      | `openssl rand -hex 32` — Vercel ISR bypass                                                                                                    |
 | `PUBLIC_FORM_ENDPOINT`      | Yes      | Worker `/submit` URL                                                                                                                          |
@@ -219,6 +224,10 @@ Copy `.env.example` → `.env`. Set the same keys on Vercel (Production + Previe
 **Never put `RESEND_API_KEY` or `TURNSTILE_SECRET` on Vercel.** Those belong on the Worker.
 
 `studio/.env`: `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET`, `SANITY_STUDIO_HOSTNAME`.
+
+**Sanity project lock.** This repo is locked to Sanity project `0ypqz1fe`. `SANITY_PROJECT_ID` and `SANITY_STUDIO_PROJECT_ID` must be empty or `0ypqz1fe`; anything else throws (`src/lib/sanity/project.ts`, `studio/lib/project.ts`, `scripts/lib/sanity-project.ts`). Check Vercel env for stale values.
+
+**Sanity backup.** `.github/workflows/sanity-backup.yml` runs every Sunday 02:00 UTC (and on manual dispatch) and uploads `s3://<S3_BUCKET>/kuroda-autobody/YYYY-MM-DD/sanity-export-0ypqz1fe-<dataset>-<timestamp>.tar.gz`. It skips (green) until the GitHub secrets `SANITY_PROJECT_ID`, `SANITY_API_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `S3_BUCKET` are set (optional: `SANITY_DATASET`, `S3_REGION`). Retention (4 weekly + 6 monthly) is an S3 lifecycle rule, not the workflow. Manual run: `npm run sanity:export -- --s3`.
 
 GTM and Search Console are **not** env vars — they go in `src/config/site.ts`.
 

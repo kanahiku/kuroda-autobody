@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createClient } from '@sanity/client';
 import sharp from 'sharp';
+import { kurodaSanityProjectId } from './lib/sanity-project.ts';
 
 const ROOT = new URL('../new-images/Kuroda Website Images/', import.meta.url);
 const MAX_WIDTH = 2000;
@@ -157,7 +158,7 @@ function slotPath(target, file, doc) {
 }
 
 const client = createClient({
-  projectId: process.env.SANITY_PROJECT_ID,
+  projectId: kurodaSanityProjectId(process.env.SANITY_PROJECT_ID),
   dataset: process.env.SANITY_DATASET,
   token: process.env.SANITY_API_TOKEN,
   apiVersion: '2024-01-01',

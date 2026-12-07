@@ -12,6 +12,7 @@
  * Add a one-off page = add one line to PAGES. Content pages (Our Story, Collision Repair …) are seeded from their src/data lists — add the list to the `contentPage` entry below.
  */
 import { createClient } from '@sanity/client';
+import { kurodaSanityProjectId } from './lib/sanity-project.ts';
 import { homeFallback } from '../src/data/home.ts';
 import { locationFallback } from '../src/data/location.ts';
 import { contactFallback } from '../src/data/contact.ts';
@@ -58,9 +59,10 @@ const PAGES = {
   ),
 };
 
-const { SANITY_PROJECT_ID, SANITY_DATASET = 'production', SANITY_API_TOKEN } = process.env;
-if (!SANITY_PROJECT_ID || !SANITY_API_TOKEN) {
-  console.error('Set SANITY_PROJECT_ID and SANITY_API_TOKEN (write access) in .env first.');
+const { SANITY_DATASET = 'production', SANITY_API_TOKEN } = process.env;
+const SANITY_PROJECT_ID = kurodaSanityProjectId(process.env.SANITY_PROJECT_ID);
+if (!SANITY_API_TOKEN) {
+  console.error('Set SANITY_API_TOKEN (write access) in .env first.');
   process.exit(1);
 }
 

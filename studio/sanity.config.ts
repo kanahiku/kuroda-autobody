@@ -2,6 +2,7 @@ import { defineConfig } from 'sanity';
 import { structureTool } from 'sanity/structure';
 import { visionTool } from '@sanity/vision';
 
+import { kurodaSanityProjectId } from './lib/project';
 import { schemaTypes } from './schemas';
 import { singletonTypes, structure } from './structure';
 
@@ -10,7 +11,7 @@ export default defineConfig({
   name: 'kuroda-autobody',
   title: 'Kuroda Autobody',
 
-  projectId: process.env.SANITY_STUDIO_PROJECT_ID ?? '',
+  projectId: kurodaSanityProjectId(process.env.SANITY_STUDIO_PROJECT_ID),
   dataset: process.env.SANITY_STUDIO_DATASET ?? 'production',
 
   plugins: [structureTool({ structure }), visionTool()],

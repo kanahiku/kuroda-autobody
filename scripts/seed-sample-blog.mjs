@@ -14,13 +14,15 @@
  */
 import { createClient } from '@sanity/client';
 import sharp from 'sharp';
+import { kurodaSanityProjectId } from './lib/sanity-project.ts';
 
 const ID = 'blogPost-sample-everything';
 const SLUG = 'sample-what-to-do-after-a-collision';
 
-const { SANITY_PROJECT_ID, SANITY_DATASET = 'production', SANITY_API_TOKEN } = process.env;
-if (!SANITY_PROJECT_ID || !SANITY_API_TOKEN) {
-  console.error('Set SANITY_PROJECT_ID and SANITY_API_TOKEN (write access) in .env first.');
+const { SANITY_DATASET = 'production', SANITY_API_TOKEN } = process.env;
+const SANITY_PROJECT_ID = kurodaSanityProjectId(process.env.SANITY_PROJECT_ID);
+if (!SANITY_API_TOKEN) {
+  console.error('Set SANITY_API_TOKEN (write access) in .env first.');
   process.exit(1);
 }
 const client = createClient({

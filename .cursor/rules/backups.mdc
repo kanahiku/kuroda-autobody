@@ -13,6 +13,7 @@ Options: Vercel Instant Rollback or redeploy from tag.
 
 ## 20. Sanity Export
 Export weekly via GitHub Actions. Before schema changes. On every release.
+Locked to Sanity project `0ypqz1fe` and S3 folder `kuroda-autobody/`.
 
 ## 21. Single Backup Location
 ALL backups in ONE S3 bucket. Retention: 4 weekly + 6 monthly.
