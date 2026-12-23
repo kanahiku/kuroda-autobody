@@ -40,9 +40,10 @@ ${urls}
     status: 200,
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      // Do not CDN-cache this. On Vercel the sitemap and robots handlers share
-      // one internal render URL, so a public cache here was served as /robots.txt.
-      'Cache-Control': 'private, no-store',
+      // Safe to cache only because this route goes through ISR (astro.config.ts), which keys on the path.
+      // If it is ever added to `isr.exclude` again, go back to `no-store`: excluded routes share one internal
+      // render URL with /robots.txt, and a public cache here was served as /robots.txt.
+      'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
       ...(!isIndexable ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
     },
   });

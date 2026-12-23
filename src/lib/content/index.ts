@@ -15,9 +15,15 @@ import { getSitemapRoutes, normalizePath } from '../sitemap';
  * Every other page is composed from local data in `src/data/` — no CMS images or page copy.
  */
 
+/*
+ * Blog loaders let a Sanity failure throw, because the blog has no built-in copy to fall back on. The page then
+ * answers 5xx, and Vercel ISR keeps serving the last good version and retries. A 404 or an empty list would be
+ * cached as the new page.
+ */
+
 export async function getBlogPostSlugs(): Promise<string[]> {
   if (!isSanityConfigured) return [];
-  return getSanityBlogPostSlugs().catch(() => [] as string[]);
+  return getSanityBlogPostSlugs();
 }
 
 /**
@@ -44,22 +50,12 @@ export function getBlogPermalink(slug: string): string {
 
 export async function getBlogPosts(): Promise<BlogPost[]> {
   if (!isSanityConfigured) return [];
-  try {
-    return await getSanityBlogPosts();
-  } catch (error) {
-    console.warn('Sanity blog posts unavailable.', error);
-  }
-  return [];
+  return getSanityBlogPosts();
 }
 
 export async function getBlogPost(slug: string): Promise<BlogPost | undefined> {
   if (!isSanityConfigured) return undefined;
-  try {
-    return (await getSanityBlogPost(slug)) ?? undefined;
-  } catch (error) {
-    console.warn(`Sanity blog post "${slug}" unavailable.`, error);
-  }
-  return undefined;
+  return (await getSanityBlogPost(slug)) ?? undefined;
 }
 
 /**

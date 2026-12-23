@@ -35,6 +35,7 @@ export const GET = async () => {
   return new Response(rss, {
     headers: {
       'Content-Type': 'application/xml',
+      'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
     },
   });
 };

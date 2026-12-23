@@ -1,10 +1,11 @@
-import { isSanityConfigured, sanityClient } from '../sanity/client';
+import { isSanityConfigured } from '../sanity/client';
+import { sanityFetch } from '../sanity/fetch';
 import { mergeValue } from './merge';
 
 /** Fetch one Sanity document by `_id`; null when unconfigured, missing or unreachable (logged). */
 export async function fetchDocument(id: string): Promise<unknown> {
   if (!isSanityConfigured) return null;
-  return sanityClient.fetch<unknown>(`*[_id == $id][0]`, { id }).catch((error) => {
+  return sanityFetch<unknown>(`*[_id == $id][0]`, { id }).catch((error) => {
     console.warn(`Sanity "${id}" unavailable — using built-in copy.`, error);
     return null;
   });

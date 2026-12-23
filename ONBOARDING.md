@@ -243,13 +243,16 @@ GTM and Search Console are **not** env vars — they go in `src/config/site.ts`.
 
 Webhook (instant publish, no rebuild):
 
-| Field         | Value                                              |
-| ------------- | -------------------------------------------------- |
-| URL           | `https://www.clientdomain.com/api/revalidate.json` |
-| Method        | `POST`                                             |
-| Trigger       | Create, Update, Delete                             |
-| Filter        | `!(_id in path("drafts.**"))`                      |
-| Authorization | `Bearer <SANITY_REVALIDATE_SECRET>`                |
+| Field         | Value                                                                       |
+| ------------- | --------------------------------------------------------------------------- |
+| URL           | `https://www.clientdomain.com/api/revalidate.json`                          |
+| Method        | `POST`                                                                      |
+| Trigger       | Create, Update, Delete                                                      |
+| Filter        | `!(_id in path("drafts.**"))`                                               |
+| Projection    | `{_id, _type, "slug": slug.current, "previousSlug": before().slug.current}` |
+| Authorization | `Bearer <SANITY_REVALIDATE_SECRET>`                                         |
+
+**Sanity request budget** (free plan: 250k API + 1M API CDN requests a month; going over blocks reads). Pages read Sanity only through `sanityFetch` (`src/lib/sanity/fetch.ts`: API CDN, 5-second shared memory cache). Rendered pages, `/rss.xml` and `/sitemap.xml` are cached by ISR for 1 hour (`astro.config.ts`), and the webhook refreshes only the pages that show the changed document. When a page starts reading a new document type, add it to `src/lib/content/revalidatePaths.ts`.
 
 ---
 

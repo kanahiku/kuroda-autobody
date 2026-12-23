@@ -1,0 +1,29 @@
+---
+/**
+ * Server errors. This has to exist: without it Astro resolves `/500` to the catch-all route, which answers 404,
+ * and Vercel ISR caches a 404 as the new page. On a 5xx it keeps serving the last good version and retries.
+ * Uses the bare Layout (no header / footer), so it renders without Sanity.
+ */
+import Layout from '~/layouts/Layout.astro';
+import Button from '~/components/ui/Button.astro';
+import { CONTACT } from '~/config/contact';
+import { getHomePermalink } from '~/utils/permalinks';
+
+export const prerender = false;
+
+Astro.response.status = 500;
+---
+
+<Layout metadata={{ title: 'Something went wrong', robots: { index: false } }}>
+  <section class="flex h-full items-center p-16">
+    <div class="mx-auto my-8 flex max-w-md flex-col items-center gap-4 text-center">
+      <h1 class="text-h2 font-bold text-heading">Something went wrong</h1>
+      <p class="text-muted">
+        Please try again in a moment, or call us at <a href={CONTACT.phone.href} class="text-accent"
+          >{CONTACT.phone.display}</a
+        >.
+      </p>
+      <Button variant="primary" text="Back to homepage" href={getHomePermalink()} hideNote={true} />
+    </div>
+  </section>
+</Layout>

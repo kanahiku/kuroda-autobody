@@ -1,5 +1,6 @@
-import { sanityClient } from '../sanity/client';
+import { sanityFetch } from '../sanity/fetch';
 import { resolveContentImage, type SanityImageFields } from '../sanity/image';
+import { fetchDocument } from './singleton';
 import type { BlogContentBlock, BlogPost, ContentImage, JobOpening, Testimonial } from './types';
 
 type FetchedImage = ContentImage & SanityImageFields;
@@ -305,12 +306,12 @@ const BLOG_POST_BY_SLUG_QUERY = /* groq */ `
 `;
 
 export async function getSanityBlogPosts(): Promise<BlogPost[]> {
-  const posts = await sanityClient.fetch<SanityBlogPost[]>(BLOG_POSTS_QUERY);
+  const posts = await sanityFetch<SanityBlogPost[]>(BLOG_POSTS_QUERY);
   return (posts ?? []).filter((post) => post?.slug && post?.title).map(normalizeBlogPost);
 }
 
 export async function getSanityBlogPost(slug: string): Promise<BlogPost | null> {
-  const post = await sanityClient.fetch<SanityBlogPost | null>(BLOG_POST_BY_SLUG_QUERY, { slug });
+  const post = await sanityFetch<SanityBlogPost | null>(BLOG_POST_BY_SLUG_QUERY, { slug });
   if (!post?.slug || !post.title) return null;
   return normalizeBlogPost(post);
 }
@@ -319,7 +320,7 @@ const BLOG_POST_SLUGS_QUERY = /* groq */ `
   *[_type == "blogPost" && defined(slug.current)].slug.current
 `;
 export async function getSanityBlogPostSlugs(): Promise<string[]> {
-  const slugs = await sanityClient.fetch<string[]>(BLOG_POST_SLUGS_QUERY);
+  const slugs = await sanityFetch<string[]>(BLOG_POST_SLUGS_QUERY);
   return (slugs ?? []).filter((slug): slug is string => typeof slug === 'string' && slug.length > 0);
 }
 
@@ -334,7 +335,7 @@ const TESTIMONIALS_QUERY = /* groq */ `
 `;
 
 export async function getSanityTestimonials(): Promise<Testimonial[]> {
-  const items = await sanityClient.fetch<Array<Partial<Testimonial> | null>>(TESTIMONIALS_QUERY);
+  const items = await sanityFetch<Array<Partial<Testimonial> | null>>(TESTIMONIALS_QUERY);
   return (items ?? [])
     .filter((item): item is Partial<Testimonial> => Boolean(item?.quote?.trim() && item?.name?.trim()))
     .map((item) => ({
@@ -355,7 +356,7 @@ const FEATURED_TESTIMONIALS_QUERY = /* groq */ `
 `;
 
 export async function getSanityFeaturedTestimonials(limit = 3): Promise<Testimonial[]> {
-  const items = await sanityClient.fetch<Array<Partial<Testimonial> | null>>(FEATURED_TESTIMONIALS_QUERY, { limit });
+  const items = await sanityFetch<Array<Partial<Testimonial> | null>>(FEATURED_TESTIMONIALS_QUERY, { limit });
   return (items ?? [])
     .filter((item): item is Partial<Testimonial> => Boolean(item?.quote?.trim() && item?.name?.trim()))
     .map((item) => ({
@@ -377,7 +378,7 @@ const JOB_OPENINGS_QUERY = /* groq */ `
 `;
 
 export async function getSanityJobOpenings(): Promise<JobOpening[]> {
-  const items = await sanityClient.fetch<Array<Partial<JobOpening> | null>>(JOB_OPENINGS_QUERY);
+  const items = await sanityFetch<Array<Partial<JobOpening> | null>>(JOB_OPENINGS_QUERY);
   return (items ?? [])
     .filter((item): item is Partial<JobOpening> => Boolean(item?.title?.trim()))
     .map((item) => ({
@@ -391,21 +392,22 @@ export async function getSanityJobOpenings(): Promise<JobOpening[]> {
 // ─── Page photos ──────────────────────────────────────────────────────────────
 
 /**
+ * Photos are read from the same whole-document query as the page copy (`fetchDocument`, shared by
+ * `sanityFetch`), so a page costs one request per document. `resolveContentImage` builds the URL from the
+ * asset reference; no `asset->url` lookup is needed.
+ */
+type PhotoField = { image?: SanityImageFields | null } | null;
+
+/**
  * Photos on a one-off page document (`homePage`, …): each named section holds an `image` field.
  * Returns the sections that have a photo uploaded, with Studio crop / hotspot applied. The caller
  * supplies the alt text (the section's `imageAlt` field).
  */
 export async function getSanityPageImages(documentId: string, sections: readonly string[]) {
-  const projection = sections
-    .map((name) => `"${name}": ${name}.image{ crop, hotspot, asset, "src": asset->url }`)
-    .join(', ');
-  const doc = await sanityClient.fetch<Record<string, SanityImageFields | null> | null>(
-    `*[_id == $id][0]{ ${projection} }`,
-    { id: documentId }
-  );
+  const doc = (await fetchDocument(documentId)) as Record<string, PhotoField> | null;
   const images: Record<string, ContentImage> = {};
   for (const name of sections) {
-    const image = resolveContentImage(doc?.[name]);
+    const image = resolveContentImage(doc?.[name]?.image);
     if (image?.src) images[name] = image;
   }
   return images;
@@ -418,57 +420,55 @@ const IMAGE_PROJECTION = /* groq */ `crop, hotspot, asset, "src": asset->url`;
  * photo (story / numbered-steps blocks), keyed by the block's `_key`.
  */
 export async function getSanityContentPageImages(documentId: string) {
-  const doc = await sanityClient.fetch<{
-    hero?: SanityImageFields | null;
-    cta?: SanityImageFields | null;
+  const doc = (await fetchDocument(documentId)) as {
+    hero?: PhotoField;
+    cta?: PhotoField;
     sections?: { _key: string; image?: SanityImageFields | null }[] | null;
-  } | null>(
-    /* groq */ `*[_id == $id][0]{
-      "hero": hero.image{ ${IMAGE_PROJECTION} },
-      "cta": cta.image{ ${IMAGE_PROJECTION} },
-      "sections": sections[defined(image.asset)]{ _key, "image": image{ ${IMAGE_PROJECTION} } }
-    }`,
-    { id: documentId }
-  );
+  } | null;
   const sections: Record<string, ContentImage> = {};
   for (const block of doc?.sections ?? []) {
     const image = resolveContentImage(block.image);
     if (image?.src) sections[block._key] = image;
   }
   return {
-    hero: resolveContentImage(doc?.hero),
-    cta: resolveContentImage(doc?.cta),
+    hero: resolveContentImage(doc?.hero?.image),
+    cta: resolveContentImage(doc?.cta?.image),
     sections,
   };
 }
 
 /** Photos of the homepage before / after cards (`homePage.beforeAfter.comparisons[]`), in card order. */
 export async function getSanityBeforeAfterImages() {
-  const cards = await sanityClient.fetch<
-    { before?: SanityImageFields | null; after?: SanityImageFields | null }[] | null
-  >(/* groq */ `*[_id == "homePage"][0].beforeAfter.comparisons[]{
-      "before": beforeImage{ ${IMAGE_PROJECTION} },
-      "after": afterImage{ ${IMAGE_PROJECTION} }
-    }`);
-  return (cards ?? []).map((card) => ({
-    before: resolveContentImage(card?.before),
-    after: resolveContentImage(card?.after),
+  const doc = (await fetchDocument('homePage')) as {
+    beforeAfter?: {
+      comparisons?: { beforeImage?: SanityImageFields | null; afterImage?: SanityImageFields | null }[] | null;
+    } | null;
+  } | null;
+  return (doc?.beforeAfter?.comparisons ?? []).map((card) => ({
+    before: resolveContentImage(card?.beforeImage),
+    after: resolveContentImage(card?.afterImage),
   }));
 }
+
+type PagePhotosRow = {
+  path?: string;
+  heroImage?: SanityImageFields | null;
+  heroAlt?: string;
+  ctaImage?: SanityImageFields | null;
+  ctaAlt?: string;
+};
 
 /**
  * Hero + closing-CTA photos for a page that has no document of its own (reviews, legal pages, the blog
  * list …): one row per route in the site-wide `pagePhotos` document.
  */
 export async function getSanityPagePhotos(path: string) {
-  const row = await sanityClient.fetch<{ hero?: SanityImageFields | null; cta?: SanityImageFields | null } | null>(
-    /* groq */ `*[_id == "pagePhotos"][0].pages[path == $path][0]{
-      "hero": heroImage{ ${IMAGE_PROJECTION}, "alt": ^.heroAlt },
-      "cta": ctaImage{ ${IMAGE_PROJECTION}, "alt": ^.ctaAlt }
-    }`,
-    { path }
-  );
-  return { hero: resolveContentImage(row?.hero), cta: resolveContentImage(row?.cta) };
+  const doc = (await fetchDocument('pagePhotos')) as { pages?: PagePhotosRow[] | null } | null;
+  const row = doc?.pages?.find((page) => page.path === path);
+  return {
+    hero: resolveContentImage(row?.heroImage && { ...row.heroImage, alt: row.heroAlt }),
+    cta: resolveContentImage(row?.ctaImage && { ...row.ctaImage, alt: row.ctaAlt }),
+  };
 }
 
 // ─── Site videos ──────────────────────────────────────────────────────────────
@@ -482,7 +482,7 @@ export type SanitySiteVideos = {
 
 /** The two films (file URLs on the Sanity CDN) and their still frames, from the one `siteVideos` document. */
 export async function getSanitySiteVideos() {
-  const doc = await sanityClient.fetch<SanitySiteVideos | null>(/* groq */ `*[_id == "siteVideos"][0]{
+  const doc = await sanityFetch<SanitySiteVideos | null>(/* groq */ `*[_id == "siteVideos"][0]{
     "heroLoop": heroLoop.asset->url,
     "heroPoster": heroPosterImage{ ${IMAGE_PROJECTION} },
     "aboutFilm": aboutFilm.asset->url,

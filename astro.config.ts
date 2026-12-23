@@ -35,9 +35,11 @@ export default defineConfig({
     // redirects to `/_render/` → "one-time-use body" crash. That broke /api/revalidate and /api/careers.
     edgeMiddleware: false,
     isr: {
-      expiration: 60 * 5,
+      // Publishing refreshes the affected pages at once (/api/revalidate.json); this is only the safety net
+      // for a missed webhook, a Sanity outage and the date-driven site notice.
+      expiration: 60 * 60,
       bypassToken: isrBypassToken,
-      exclude: [/^\/api(\/|$)/, '/sitemap.xml', '/robots.txt'],
+      exclude: [/^\/api(\/|$)/, '/robots.txt'],
     },
   }),
 
