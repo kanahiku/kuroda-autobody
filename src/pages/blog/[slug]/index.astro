@@ -42,15 +42,15 @@ const metadata = {
 
 <Layout metadata={metadata}>
   <PageHero
-    eyebrow={post.category ?? 'Blog'}
     titleLead={post.title}
     body={post.excerpt}
     showCtas={false}
+    slim
     image={post.image?.src ? { src: post.image.src, alt: post.image.alt } : undefined}
     photoLabel={post.title}
   >
     <p
-      class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-[13px] font-medium leading-5 text-on-dark-82 md:mt-8"
+      class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-[13px] font-medium leading-5 text-on-dark-82 md:mt-6"
     >
       <time datetime={post.publishDate}>{getFormattedDate(new Date(post.publishDate))}</time>
       {
@@ -70,31 +70,35 @@ const metadata = {
 
   {/* ── Article ── */}
   <section class="w-full bg-surface-page">
-    <MaxWidthContainer class="py-14 md:py-16 xl:py-[120px]">
-      <a
-        href="/blog/"
-        class="mb-10 inline-flex items-center gap-2 font-body text-[12px] font-bold uppercase leading-4 tracking-[1.2px] text-heading-full transition-colors hover:text-accent md:mb-14"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 16 16"
-          fill="currentColor"
-          aria-hidden="true"
-          class="rotate-180 text-accent"
+    <MaxWidthContainer class="pb-12 pt-5 md:pb-16 md:pt-6 xl:pb-20 xl:pt-6">
+      <div class="border-b border-default-35 pb-4 lg:mb-9">
+        <a
+          href="/blog/"
+          class="inline-flex items-center gap-2 font-body text-[12px] font-bold uppercase leading-4 tracking-[1.2px] text-heading-full transition-colors hover:text-accent"
         >
-          <path d="M12.175 9H0V7H12.175L6.575 1.4L8 0L16 8L8 16L6.575 14.6L12.175 9Z"></path>
-        </svg>
-        All Articles
-      </a>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+            class="rotate-180 text-accent"
+          >
+            <path d="M12.175 9H0V7H12.175L6.575 1.4L8 0L16 8L8 16L6.575 14.6L12.175 9Z"></path>
+          </svg>
+          All Articles
+        </a>
+      </div>
 
       <div class="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-14 xl:gap-24">
-        <BlogSidebar toc={toc} tags={post.tags} />
+        <BlogSidebar toc={toc} />
 
-        <article class="min-w-0 max-w-[760px]">
+        <div class="min-w-0 max-w-[760px]">
           <BlogSidebar variant="inline" toc={toc} />
-          <BlogArticleBody post={post} />
-        </article>
+          <article class="min-w-0">
+            <BlogArticleBody post={post} />
+          </article>
+        </div>
       </div>
     </MaxWidthContainer>
   </section>

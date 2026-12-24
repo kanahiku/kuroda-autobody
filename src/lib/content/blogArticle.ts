@@ -3,6 +3,7 @@ import type { BlogContentBlock, BlogPost } from './types';
 export interface TocItem {
   id: string;
   title: string;
+  level: 2 | 3;
 }
 
 type HeadingBlock = Extract<BlogContentBlock, { _type: 'heading' }>;
@@ -18,13 +19,13 @@ export function slugifyHeading(text: string): string {
 }
 
 /**
- * H2 headings (the table-of-contents entries) with a unique anchor id each.
- * One source of truth so the TOC and the rendered `<h2 id>` always match.
+ * H2 and H3 headings (the table-of-contents entries) with a unique anchor id each.
+ * One source of truth so the TOC and the rendered `<h2 id>` / `<h3 id>` always match.
  */
 export function getArticleHeadings(post: BlogPost): (HeadingBlock & { id: string })[] {
   const used = new Set<string>();
   return post.contentBlocks
-    .filter((block): block is HeadingBlock => block._type === 'heading' && block.level === 2)
+    .filter((block): block is HeadingBlock => block._type === 'heading' && (block.level === 2 || block.level === 3))
     .map((block) => {
       const base = slugifyHeading(block.text) || 'section';
       let id = base;
@@ -35,7 +36,7 @@ export function getArticleHeadings(post: BlogPost): (HeadingBlock & { id: string
 }
 
 export function getArticleToc(post: BlogPost): TocItem[] {
-  return getArticleHeadings(post).map(({ id, text }) => ({ id, title: text }));
+  return getArticleHeadings(post).map(({ id, text, level }) => ({ id, title: text, level }));
 }
 
 /** Reading time in whole minutes (≈ 200 wpm), minimum 1. */

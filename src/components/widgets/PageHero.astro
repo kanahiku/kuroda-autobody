@@ -39,6 +39,8 @@ export interface Props {
   photoLabel?: string;
   /** Short title-only hero (listing pages such as the blog): about half the height. */
   compact?: boolean;
+  /** Tighter interior banner for blog articles (keeps title, excerpt, photo & meta without tall vertical padding). */
+  slim?: boolean;
 }
 
 const {
@@ -55,6 +57,7 @@ const {
   image,
   photoLabel = site.name,
   compact = false,
+  slim = false,
 } = Astro.props;
 
 const schedule = isScheduleEstimateCta(ctaText);
@@ -62,14 +65,17 @@ const primaryHref = schedule ? SCHEDULE_CTA_HREF : ctaHref;
 ---
 
 <section
-  class:list={['relative w-full overflow-hidden bg-surface-inverse', compact ? 'md:min-h-[260px]' : 'md:min-h-[560px]']}
+  class:list={[
+    'relative w-full overflow-hidden bg-surface-inverse',
+    compact ? 'md:min-h-[260px]' : slim ? 'md:min-h-[320px]' : 'md:min-h-[560px]',
+  ]}
 >
   {/* Photo — right side, starts ~200px from left on desktop */}
   {/* TODO: replace the placeholder with <Image> when the photo is ready */}
   <div
     class:list={[
       'absolute inset-x-0 top-0 overflow-hidden bg-section-grey md:inset-y-0 md:left-[200px] md:right-0 md:h-auto',
-      compact ? 'h-[150px]' : 'h-[300px]',
+      compact ? 'h-[150px]' : slim ? 'h-[200px]' : 'h-[300px]',
     ]}
     role={image?.src ? undefined : 'img'}
     aria-label={image?.src ? undefined : photoLabel}
@@ -96,7 +102,10 @@ const primaryHref = schedule ? SCHEDULE_CTA_HREF : ctaHref;
 
   {/* Gradient overlays — same stack as the homepage hero */}
   <div
-    class:list={['absolute inset-x-0 top-0 z-[1] bg-hero-fade-mobile md:hidden', compact ? 'h-[150px]' : 'h-[300px]']}
+    class:list={[
+      'absolute inset-x-0 top-0 z-[1] bg-hero-fade-mobile md:hidden',
+      compact ? 'h-[150px]' : slim ? 'h-[200px]' : 'h-[300px]',
+    ]}
     aria-hidden="true"
   >
   </div>
@@ -104,11 +113,16 @@ const primaryHref = schedule ? SCHEDULE_CTA_HREF : ctaHref;
   <div class="absolute inset-0 z-[1] hidden bg-hero-fade-bottom md:block" aria-hidden="true"></div>
   <div class="absolute inset-0 z-[1] hidden bg-hero-fade-top md:block" aria-hidden="true"></div>
 
-  <MaxWidthContainer class:list={['relative z-[2] flex flex-col', compact ? 'md:min-h-[260px]' : 'md:min-h-[560px]']}>
+  <MaxWidthContainer
+    class:list={[
+      'relative z-[2] flex flex-col',
+      compact ? 'md:min-h-[260px]' : slim ? 'md:min-h-[320px]' : 'md:min-h-[560px]',
+    ]}
+  >
     <div
       class:list={[
         'flex flex-1 flex-col md:justify-center',
-        compact ? 'pb-8 pt-[110px] md:py-14' : 'pb-10 pt-[240px] md:py-24',
+        compact ? 'pb-8 pt-[110px] md:py-14' : slim ? 'pb-7 pt-[150px] md:py-12' : 'pb-10 pt-[240px] md:py-24',
       ]}
     >
       {

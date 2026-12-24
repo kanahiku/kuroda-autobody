@@ -9,25 +9,27 @@ import { SCHEDULE_CTA_HREF, SCHEDULE_CTA_LABEL } from '~/config/cta';
 
 export interface Props {
   toc: TocItem[];
-  /** Keyword tags displayed as chips (sticky only). */
-  tags?: string[];
   variant?: 'sticky' | 'inline';
 }
 
-const { toc, tags, variant = 'sticky' } = Astro.props;
+const { toc, variant = 'sticky' } = Astro.props;
 const isSticky = variant === 'sticky';
 
 const eyebrow = 'font-body text-[11px] font-bold leading-none tracking-[1.54px] text-accent uppercase';
-const tocLink =
-  'block border-l-2 border-transparent py-1 pl-4 font-body text-[14px] leading-[1.5] text-body-80 transition-colors hover:text-heading-full aria-[current=location]:border-accent aria-[current=location]:font-semibold aria-[current=location]:text-heading-full';
+const tocLinkBase =
+  'block border-l-2 border-transparent py-1.5 font-body leading-[1.45] transition-colors hover:text-heading-full aria-[current=location]:border-accent aria-[current=location]:font-semibold aria-[current=location]:text-heading-full';
+const tocLinkClass = (level: 2 | 3) =>
+  level === 3
+    ? `${tocLinkBase} pl-7 text-[13px] text-body-70`
+    : `${tocLinkBase} pl-4 text-[14px] font-medium text-body-80`;
 ---
 
 <blog-toc-nav
   class:list={[
     'block',
     isSticky
-      ? 'hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto'
-      : 'mb-10 border-y border-default-50 py-5 lg:hidden',
+      ? 'hidden lg:sticky lg:top-32 lg:block lg:max-h-[calc(100vh-9rem)] lg:self-start lg:overflow-y-auto'
+      : 'mb-7 border-b border-default-35 py-4 lg:hidden',
   ]}
 >
   {/* ── Table of contents ── */}
@@ -36,11 +38,11 @@ const tocLink =
       <nav aria-label="On this page">
         {isSticky ? (
           <>
-            <p class:list={[eyebrow, 'mb-4']}>On this page</p>
+            <p class:list={[eyebrow, 'mb-4 lg:pt-[6px]']}>On this page</p>
             <ol class="flex flex-col">
               {toc.map((item) => (
                 <li>
-                  <a href={`#${item.id}`} data-toc-link class={tocLink}>
+                  <a href={`#${item.id}`} data-toc-link class={tocLinkClass(item.level)}>
                     {item.title}
                   </a>
                 </li>
@@ -63,7 +65,7 @@ const tocLink =
             <ol class="mt-4 flex flex-col">
               {toc.map((item) => (
                 <li>
-                  <a href={`#${item.id}`} data-toc-link class={tocLink}>
+                  <a href={`#${item.id}`} data-toc-link class={tocLinkClass(item.level)}>
                     {item.title}
                   </a>
                 </li>
@@ -72,22 +74,6 @@ const tocLink =
           </details>
         )}
       </nav>
-    )
-  }
-
-  {/* ── Tags ── */}
-  {
-    isSticky && tags && tags.length > 0 && (
-      <div class:list={['mt-8', toc.length > 0 && 'border-t border-default-50 pt-8']}>
-        <p class:list={[eyebrow, 'mb-3']}>Tags</p>
-        <ul class="flex flex-wrap gap-2">
-          {tags.map((tag) => (
-            <li class="border border-default-50 px-3 py-1.5 font-body text-[12px] font-medium leading-none text-body-80">
-              {tag}
-            </li>
-          ))}
-        </ul>
-      </div>
     )
   }
 
